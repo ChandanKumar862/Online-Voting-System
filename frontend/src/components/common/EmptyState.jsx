@@ -1,4 +1,3 @@
-import React from 'react';
 import { Inbox, AlertCircle, RefreshCw } from 'lucide-react';
 
 export const EmptyState = ({

@@ -1,4 +1,3 @@
-import React from 'react';
 import { Filter } from 'lucide-react';
 
 export const FilterDropdown = ({ value, onChange, options, label = 'Filter' }) => {

@@ -1,7 +1,7 @@
-import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import LoadingSpinner from './LoadingSpinner';
+import AdminRoute from './AdminRoute';
 
 export const ProtectedRoute = ({ children }) => {
   const { isAuthenticated, loading } = useAuth();
@@ -18,23 +18,5 @@ export const ProtectedRoute = ({ children }) => {
   return children;
 };
 
-export const AdminRoute = ({ children }) => {
-  const { isAuthenticated, isAdmin, loading } = useAuth();
-  const location = useLocation();
-
-  if (loading) {
-    return <LoadingSpinner label="Verifying admin credentials..." fullScreen />;
-  }
-
-  if (!isAuthenticated) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
-  }
-
-  if (!isAdmin) {
-    return <Navigate to="/dashboard" replace />;
-  }
-
-  return children;
-};
-
+export { AdminRoute };
 export default ProtectedRoute;

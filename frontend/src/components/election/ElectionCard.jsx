@@ -1,10 +1,9 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 import StatusBadge from '../common/StatusBadge';
 import { formatDate } from '../../utils/formatters';
-import { Calendar, MapPin, Users, Vote, ChevronRight } from 'lucide-react';
+import { Calendar, MapPin, Vote } from 'lucide-react';
 
-export const ElectionCard = ({ election, onVoteClick, hasVoted = false }) => {
+export const ElectionCard = ({ election, hasVoted = false }) => {
   const isOngoing = election.status?.toLowerCase() === 'ongoing';
 
   return (

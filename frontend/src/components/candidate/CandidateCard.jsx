@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 import { Award, MapPin, ExternalLink, Flag } from 'lucide-react';
 

@@ -1,13 +1,11 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Outlet, Link } from 'react-router-dom';
 import AdminSidebar from './AdminSidebar';
 import DemoBanner from '../common/DemoBanner';
-import { useAuth } from '../../context/AuthContext';
 import { Menu, ShieldCheck, User } from 'lucide-react';
 
 export const AdminLayout = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { user } = useAuth();
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-100 text-slate-900 font-sans">

@@ -1,4 +1,3 @@
-import React from 'react';
 import { getStatusBadgeColor } from '../../utils/formatters';
 
 export const StatusBadge = ({ status, size = 'md' }) => {
