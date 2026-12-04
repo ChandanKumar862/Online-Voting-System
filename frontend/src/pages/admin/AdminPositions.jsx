@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { positionService } from '../../services/positionService';
+import { electionService } from '../../services/electionService';
 import { useToast } from '../../context/ToastContext';
 import DataTable from '../../components/common/DataTable';
 import Modal from '../../components/common/Modal';
@@ -10,6 +11,7 @@ import { Plus, Edit, Trash2, Award } from 'lucide-react';
 export const AdminPositions = () => {
   const { addToast } = useToast();
   const [positions, setPositions] = useState([]);
+  const [elections, setElections] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
 
@@ -18,13 +20,16 @@ export const AdminPositions = () => {
   const [editingId, setEditingId] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
 
-  const [formData, setFormData] = useState({ name: '', electionType: 'Central', description: '' });
+  const [formData, setFormData] = useState({ name: '', electionId: '', description: '' });
 
   const fetchPositions = async () => {
-    setLoading(true);
     try {
-      const data = await positionService.getAll();
-      setPositions(data);
+      const [posData, elData] = await Promise.all([
+        positionService.getAll(),
+        electionService.getAll()
+      ]);
+      setPositions(posData);
+      setElections(elData);
     } catch (err) {
       console.error(err);
     } finally {
@@ -38,13 +43,13 @@ export const AdminPositions = () => {
 
   const handleOpenAdd = () => {
     setEditingId(null);
-    setFormData({ name: '', electionType: 'Central', description: '' });
+    setFormData({ name: '', electionId: elections[0]?.id || '', description: '' });
     setIsModalOpen(true);
   };
 
   const handleOpenEdit = (p) => {
     setEditingId(p.id);
-    setFormData({ name: p.name, electionType: p.electionType, description: p.description });
+    setFormData({ name: p.name, electionId: p.electionId || elections[0]?.id || '', description: p.description || '' });
     setIsModalOpen(true);
   };
 
@@ -150,14 +155,15 @@ export const AdminPositions = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Election Scope</label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Associated Election</label>
             <select
-              value={formData.electionType}
-              onChange={(e) => setFormData({ ...formData, electionType: e.target.value })}
+              value={formData.electionId}
+              onChange={(e) => setFormData({ ...formData, electionId: e.target.value })}
               className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm"
             >
-              <option value="Central">Central</option>
-              <option value="State">State</option>
+              {elections.map((el) => (
+                <option key={el.id} value={el.id}>{el.name} ({el.type})</option>
+              ))}
             </select>
           </div>
 

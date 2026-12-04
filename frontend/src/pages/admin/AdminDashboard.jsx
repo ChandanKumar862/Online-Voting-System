@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import StatCard from '../../components/common/StatCard';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
@@ -6,7 +6,6 @@ import { electionService } from '../../services/electionService';
 import { candidateService } from '../../services/candidateService';
 import { partyService } from '../../services/partyService';
 import { userService } from '../../services/userService';
-import { mockStore } from '../../services/mockStore';
 import { ShieldCheck, Vote, Users, UserCheck, Flag, BarChart3, CheckCircle2, Plus } from 'lucide-react';
 
 export const AdminDashboard = () => {

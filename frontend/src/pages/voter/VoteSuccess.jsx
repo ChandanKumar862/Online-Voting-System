@@ -1,6 +1,5 @@
-import React from 'react';
 import { useLocation, Link } from 'react-router-dom';
-import { CheckCircle2, ShieldCheck, Home, BarChart3, Lock, Copy } from 'lucide-react';
+import { CheckCircle2, Home, BarChart3, Lock, Copy } from 'lucide-react';
 import { formatDateTime } from '../../utils/formatters';
 import { useToast } from '../../context/ToastContext';
 

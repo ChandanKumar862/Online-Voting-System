@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { resultService } from '../../services/resultService';
 import StatusBadge from '../../components/common/StatusBadge';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ErrorState from '../../components/common/ErrorState';
-import { Trophy, ArrowLeft, BarChart2, CheckCircle2, ShieldCheck, Users } from 'lucide-react';
+import { Trophy, ArrowLeft } from 'lucide-react';
 
 export const ResultDetails = () => {
   const { electionId } = useParams();

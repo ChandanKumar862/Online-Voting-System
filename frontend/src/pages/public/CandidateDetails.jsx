@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { candidateService } from '../../services/candidateService';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ErrorState from '../../components/common/ErrorState';
-import { ArrowLeft, Flag, Award, MapPin, GraduationCap, Calendar, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, MapPin, GraduationCap, Calendar, CheckCircle2 } from 'lucide-react';
 
 export const CandidateDetails = () => {
   const { id } = useParams();

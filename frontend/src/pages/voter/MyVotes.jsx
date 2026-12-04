@@ -1,11 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { votingService } from '../../services/votingService';
 import DataTable from '../../components/common/DataTable';
 import StatusBadge from '../../components/common/StatusBadge';
 import SearchBar from '../../components/common/SearchBar';
-import LoadingSpinner from '../../components/common/LoadingSpinner';
 import { formatDateTime } from '../../utils/formatters';
-import { History, ShieldCheck, Copy } from 'lucide-react';
+import { History, Copy } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 
 export const MyVotes = () => {

@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { partyService } from '../../services/partyService';
 import { useToast } from '../../context/ToastContext';
 import DataTable from '../../components/common/DataTable';
 import Modal from '../../components/common/Modal';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import SearchBar from '../../components/common/SearchBar';
-import { Plus, Edit, Trash2, Flag } from 'lucide-react';
+import { Plus, Edit, Trash2 } from 'lucide-react';
 
 export const AdminParties = () => {
   const { addToast } = useToast();

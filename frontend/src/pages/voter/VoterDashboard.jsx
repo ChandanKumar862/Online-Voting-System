@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { electionService } from '../../services/electionService';
@@ -7,7 +7,7 @@ import StatCard from '../../components/common/StatCard';
 import StatusBadge from '../../components/common/StatusBadge';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import { formatDate } from '../../utils/formatters';
-import { Vote, CheckCircle2, Calendar, History, User, AlertCircle, ArrowRight } from 'lucide-react';
+import { Vote, CheckCircle2, Calendar, History } from 'lucide-react';
 
 export const VoterDashboard = () => {
   const { user } = useAuth();

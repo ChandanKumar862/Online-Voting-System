@@ -1,19 +1,23 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { candidateService } from '../../services/candidateService';
 import { electionService } from '../../services/electionService';
 import { partyService } from '../../services/partyService';
+import { constituencyService } from '../../services/constituencyService';
+import { positionService } from '../../services/positionService';
 import { useToast } from '../../context/ToastContext';
 import DataTable from '../../components/common/DataTable';
 import Modal from '../../components/common/Modal';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import SearchBar from '../../components/common/SearchBar';
-import { Plus, Edit, Trash2, UserCheck } from 'lucide-react';
+import { Plus, Edit, Trash2 } from 'lucide-react';
 
 export const AdminCandidates = () => {
   const { addToast } = useToast();
   const [candidates, setCandidates] = useState([]);
   const [elections, setElections] = useState([]);
   const [parties, setParties] = useState([]);
+  const [constituencies, setConstituencies] = useState([]);
+  const [positions, setPositions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
 
@@ -26,23 +30,26 @@ export const AdminCandidates = () => {
     name: '',
     electionId: '',
     partyId: '',
-    constituencyName: 'Patna Sahib',
-    positionName: 'Member of Parliament (MP)',
+    constituencyId: '',
+    positionId: '',
     photo: '',
     description: ''
   });
 
   const fetchData = async () => {
-    setLoading(true);
     try {
-      const [cData, eData, pData] = await Promise.all([
+      const [cData, eData, pData, csData, posData] = await Promise.all([
         candidateService.getAll(),
         electionService.getAll(),
-        partyService.getAll()
+        partyService.getAll(),
+        constituencyService.getAll(),
+        positionService.getAll()
       ]);
       setCandidates(cData);
       setElections(eData);
       setParties(pData);
+      setConstituencies(csData);
+      setPositions(posData);
     } catch (err) {
       console.error(err);
     } finally {
@@ -60,8 +67,8 @@ export const AdminCandidates = () => {
       name: '',
       electionId: elections[0]?.id || '',
       partyId: parties[0]?.id || '',
-      constituencyName: 'Patna Sahib',
-      positionName: 'Member of Parliament (MP)',
+      constituencyId: constituencies[0]?.id || '',
+      positionId: positions[0]?.id || '',
       photo: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&auto=format&fit=crop&q=80',
       description: ''
     });
@@ -74,10 +81,10 @@ export const AdminCandidates = () => {
       name: cand.name,
       electionId: cand.electionId,
       partyId: cand.partyId,
-      constituencyName: cand.constituencyName,
-      positionName: cand.positionName,
+      constituencyId: cand.constituencyId || '',
+      positionId: cand.positionId || '',
       photo: cand.photo,
-      description: cand.description
+      description: cand.description || ''
     });
     setIsModalOpen(true);
   };
@@ -229,22 +236,38 @@ export const AdminCandidates = () => {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">Constituency</label>
-              <input
-                type="text"
-                value={formData.constituencyName}
-                onChange={(e) => setFormData({ ...formData, constituencyName: e.target.value })}
+              <select
+                value={formData.constituencyId}
+                onChange={(e) => setFormData({ ...formData, constituencyId: e.target.value })}
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm"
-              />
+              >
+                {constituencies.map((c) => (
+                  <option key={c.id} value={c.id}>{c.name} ({c.stateName || 'State'})</option>
+                ))}
+              </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Photo Image URL</label>
-              <input
-                type="text"
-                value={formData.photo}
-                onChange={(e) => setFormData({ ...formData, photo: e.target.value })}
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Position / Office</label>
+              <select
+                value={formData.positionId}
+                onChange={(e) => setFormData({ ...formData, positionId: e.target.value })}
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm"
-              />
+              >
+                {positions.map((pos) => (
+                  <option key={pos.id} value={pos.id}>{pos.name}</option>
+                ))}
+              </select>
             </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Photo Image URL</label>
+            <input
+              type="text"
+              value={formData.photo}
+              onChange={(e) => setFormData({ ...formData, photo: e.target.value })}
+              className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm"
+            />
           </div>
 
           <div>

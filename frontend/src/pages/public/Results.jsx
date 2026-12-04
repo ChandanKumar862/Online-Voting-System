@@ -1,10 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { electionService } from '../../services/electionService';
 import StatusBadge from '../../components/common/StatusBadge';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
-import EmptyState from '../../components/common/EmptyState';
-import { BarChart3, CheckCircle2, ChevronRight, Award, Trophy } from 'lucide-react';
+import { BarChart3, Trophy } from 'lucide-react';
 
 export const Results = () => {
   const [elections, setElections] = useState([]);

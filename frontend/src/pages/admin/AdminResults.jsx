@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { electionService } from '../../services/electionService';
 import { resultService } from '../../services/resultService';
 import DataTable from '../../components/common/DataTable';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
-import { BarChart3, Trophy, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { Trophy } from 'lucide-react';
 
 export const AdminResults = () => {
   const [elections, setElections] = useState([]);

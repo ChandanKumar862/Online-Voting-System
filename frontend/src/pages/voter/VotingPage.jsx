@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { electionService } from '../../services/electionService';
 import { candidateService } from '../../services/candidateService';
@@ -7,7 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ErrorState from '../../components/common/ErrorState';
-import { Vote, ArrowLeft, CheckCircle2, ShieldAlert, Award, MapPin } from 'lucide-react';
+import { Vote, ArrowLeft, CheckCircle2 } from 'lucide-react';
 
 export const VotingPage = () => {
   const { electionId } = useParams();
@@ -38,7 +38,13 @@ export const VotingPage = () => {
         }
 
         setElection(elData);
-        setCandidates(candData);
+        const filtered = (candData || []).filter(
+          (c) =>
+            !user?.constituency ||
+            !c.constituencyName ||
+            c.constituencyName.toLowerCase() === user.constituency.toLowerCase()
+        );
+        setCandidates(filtered.length > 0 ? filtered : candData);
       } catch (err) {
         setError(err.message || 'Failed to initialize voting page');
       } finally {
@@ -46,7 +52,7 @@ export const VotingPage = () => {
       }
     };
     fetchVotingData();
-  }, [electionId]);
+  }, [electionId, user?.constituency]);
 
   if (loading) return <LoadingSpinner label="Loading ballot candidates..." />;
   if (error || !election) return <ErrorState message={error || 'Election not found'} />;

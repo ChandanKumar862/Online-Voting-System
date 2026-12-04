@@ -1,13 +1,11 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Outlet, Link } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import DemoBanner from '../common/DemoBanner';
-import { useAuth } from '../../context/AuthContext';
-import { Menu, Vote, User, LogOut } from 'lucide-react';
+import { Menu, Vote, User } from 'lucide-react';
 
 export const VoterLayout = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { user, logout } = useAuth();
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 font-sans">

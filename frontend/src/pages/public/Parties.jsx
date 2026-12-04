@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import {  useState, useEffect  } from 'react';
 import { partyService } from '../../services/partyService';
 import PartyCard from '../../components/party/PartyCard';
 import SearchBar from '../../components/common/SearchBar';

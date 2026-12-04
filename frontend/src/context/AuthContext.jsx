@@ -1,6 +1,6 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect } from 'react';
 import { authService } from '../services/authService';
-import { mockStore } from '../services/mockStore';
+import { userService } from '../services/userService';
 
 const AuthContext = createContext(null);
 
@@ -11,11 +11,20 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     const initAuth = async () => {
       try {
+        const storedToken = localStorage.getItem('voting_auth_token');
         const storedUser = localStorage.getItem('voting_user');
-        if (storedUser) {
-          const parsed = JSON.parse(storedUser);
-          setUser(parsed);
-          mockStore.currentUser = parsed;
+        
+        if (storedToken && storedUser) {
+          try {
+            const verifiedUser = await authService.getCurrentUser();
+            setUser(verifiedUser);
+            localStorage.setItem('voting_user', JSON.stringify(verifiedUser));
+          } catch {
+            // Token expired or invalid
+            localStorage.removeItem('voting_auth_token');
+            localStorage.removeItem('voting_user');
+            setUser(null);
+          }
         } else {
           setUser(null);
         }
@@ -70,17 +79,12 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const switchRole = (targetRole) => {
-    const switchedUser = mockStore.switchDemoUser(targetRole);
-    setUser({ ...switchedUser });
-    localStorage.setItem('voting_user', JSON.stringify(switchedUser));
-  };
-
-  const updateProfile = (data) => {
-    const updated = { ...user, ...data };
+  const updateProfile = async (data) => {
+    if (!user?.id) return;
+    const updated = await userService.update(user.id, data);
     setUser(updated);
-    mockStore.currentUser = updated;
     localStorage.setItem('voting_user', JSON.stringify(updated));
+    return updated;
   };
 
   const value = {
@@ -94,7 +98,6 @@ export const AuthProvider = ({ children }) => {
     login,
     register,
     logout,
-    switchRole,
     updateProfile
   };
 

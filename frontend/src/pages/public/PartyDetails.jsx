@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { partyService } from '../../services/partyService';
 import { candidateService } from '../../services/candidateService';
 import CandidateCard from '../../components/candidate/CandidateCard';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ErrorState from '../../components/common/ErrorState';
-import { ArrowLeft, Flag, Calendar, Award } from 'lucide-react';
+import { ArrowLeft, Calendar } from 'lucide-react';
 
 export const PartyDetails = () => {
   const { id } = useParams();

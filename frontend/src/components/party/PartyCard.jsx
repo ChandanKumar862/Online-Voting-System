@@ -1,6 +1,5 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, Calendar, Flag } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 
 export const PartyCard = ({ party }) => {
   return (

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import {  useState, useEffect  } from 'react';
 import { candidateService } from '../../services/candidateService';
 import { partyService } from '../../services/partyService';
 import { electionService } from '../../services/electionService';
