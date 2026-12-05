@@ -1,13 +1,23 @@
 import api from './api';
-import { mockStore } from './mockStore';
 
 export const positionService = {
   getAll: async () => {
     try {
       const response = await api.get('/api/positions');
       return response.data;
-    } catch {
-      return [...mockStore.positions];
+    } catch (error) {
+      const msg = error.response?.data?.message || error.message || 'Failed to fetch positions';
+      throw new Error(msg);
+    }
+  },
+
+  getById: async (id) => {
+    try {
+      const response = await api.get(`/api/positions/${id}`);
+      return response.data;
+    } catch (error) {
+      const msg = error.response?.data?.message || error.message || 'Position not found';
+      throw new Error(msg);
     }
   },
 
@@ -15,8 +25,9 @@ export const positionService = {
     try {
       const response = await api.get(`/api/elections/${electionId}/positions`);
       return response.data;
-    } catch {
-      return [...mockStore.positions];
+    } catch (error) {
+      const msg = error.response?.data?.message || error.message || 'Failed to fetch positions for election';
+      throw new Error(msg);
     }
   },
 
@@ -24,15 +35,9 @@ export const positionService = {
     try {
       const response = await api.post('/api/positions', data);
       return response.data;
-    } catch {
-      const newPos = {
-        id: `pos-${Date.now()}`,
-        name: data.name,
-        electionType: data.electionType || 'Central',
-        description: data.description || ''
-      };
-      mockStore.positions.push(newPos);
-      return newPos;
+    } catch (error) {
+      const msg = error.response?.data?.message || error.message || 'Failed to create position';
+      throw new Error(msg);
     }
   },
 
@@ -40,11 +45,9 @@ export const positionService = {
     try {
       const response = await api.put(`/api/positions/${id}`, data);
       return response.data;
-    } catch {
-      const idx = mockStore.positions.findIndex(p => p.id === id);
-      if (idx === -1) throw new Error('Position not found');
-      mockStore.positions[idx] = { ...mockStore.positions[idx], ...data };
-      return mockStore.positions[idx];
+    } catch (error) {
+      const msg = error.response?.data?.message || error.message || 'Failed to update position';
+      throw new Error(msg);
     }
   },
 
@@ -52,9 +55,9 @@ export const positionService = {
     try {
       const response = await api.delete(`/api/positions/${id}`);
       return response.data;
-    } catch {
-      mockStore.positions = mockStore.positions.filter(p => p.id !== id);
-      return { success: true };
+    } catch (error) {
+      const msg = error.response?.data?.message || error.message || 'Failed to delete position';
+      throw new Error(msg);
     }
   }
 };

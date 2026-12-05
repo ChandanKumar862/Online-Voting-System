@@ -1,14 +1,13 @@
 import api from './api';
-import { mockStore } from './mockStore';
 
 export const authService = {
   login: async (credentials) => {
     try {
       const response = await api.post('/api/auth/login', credentials);
       return response.data;
-    } catch {
-      // Mock fallback
-      return mockStore.login(credentials.email, credentials.password);
+    } catch (error) {
+      const msg = error.response?.data?.message || error.message || 'Login failed';
+      throw new Error(msg);
     }
   },
 
@@ -16,9 +15,9 @@ export const authService = {
     try {
       const response = await api.post('/api/auth/register', userData);
       return response.data;
-    } catch {
-      // Mock fallback
-      return mockStore.register(userData);
+    } catch (error) {
+      const msg = error.response?.data?.message || error.message || 'Registration failed';
+      throw new Error(msg);
     }
   },
 
@@ -38,7 +37,8 @@ export const authService = {
       return response.data;
     } catch {
       const stored = localStorage.getItem('voting_user');
-      return stored ? JSON.parse(stored) : mockStore.currentUser;
+      if (stored) return JSON.parse(stored);
+      throw new Error('Not authenticated');
     }
   }
 };

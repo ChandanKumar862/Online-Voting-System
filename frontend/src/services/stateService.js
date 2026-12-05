@@ -1,52 +1,43 @@
 import api from './api';
-import { mockStore } from './mockStore';
 
 export const stateService = {
   getAll: async () => {
     try {
       const response = await api.get('/api/states');
       return response.data;
-    } catch {
-      return [...mockStore.states];
+    } catch (error) {
+      const msg = error.response?.data?.message || error.message || 'Failed to fetch states';
+      throw new Error(msg);
     }
   },
 
-  getById: async (id) => {
+  getStateById: async (id) => {
     try {
       const response = await api.get(`/api/states/${id}`);
       return response.data;
-    } catch {
-      const found = mockStore.states.find(s => s.id === id);
-      if (!found) throw new Error('State not found');
-      return found;
+    } catch (error) {
+      const msg = error.response?.data?.message || error.message || 'State not found';
+      throw new Error(msg);
     }
   },
 
-  create: async (stateData) => {
+  create: async (data) => {
     try {
-      const response = await api.post('/api/states', stateData);
+      const response = await api.post('/api/states', data);
       return response.data;
-    } catch {
-      const newState = {
-        id: `st-${Date.now()}`,
-        name: stateData.name,
-        code: stateData.code || stateData.name.slice(0, 2).toUpperCase(),
-        totalConstituencies: parseInt(stateData.totalConstituencies || 10, 10)
-      };
-      mockStore.states.push(newState);
-      return newState;
+    } catch (error) {
+      const msg = error.response?.data?.message || error.message || 'Failed to create state';
+      throw new Error(msg);
     }
   },
 
-  update: async (id, stateData) => {
+  update: async (id, data) => {
     try {
-      const response = await api.put(`/api/states/${id}`, stateData);
+      const response = await api.put(`/api/states/${id}`, data);
       return response.data;
-    } catch {
-      const index = mockStore.states.findIndex(s => s.id === id);
-      if (index === -1) throw new Error('State not found');
-      mockStore.states[index] = { ...mockStore.states[index], ...stateData };
-      return mockStore.states[index];
+    } catch (error) {
+      const msg = error.response?.data?.message || error.message || 'Failed to update state';
+      throw new Error(msg);
     }
   },
 
@@ -54,9 +45,9 @@ export const stateService = {
     try {
       const response = await api.delete(`/api/states/${id}`);
       return response.data;
-    } catch {
-      mockStore.states = mockStore.states.filter(s => s.id !== id);
-      return { success: true };
+    } catch (error) {
+      const msg = error.response?.data?.message || error.message || 'Failed to delete state';
+      throw new Error(msg);
     }
   }
 };

@@ -26,7 +26,7 @@ class MockStore {
   }
 
   // Auth methods
-  login(email, password) {
+  login(email, _password) {
     const user = this.users.find(u => u.email.toLowerCase() === email.toLowerCase());
     if (!user) {
       throw new Error('Invalid email or password');
@@ -74,7 +74,7 @@ class MockStore {
   }
 
   // Vote submit method
-  submitVote(electionId, candidateId, positionId) {
+  submitVote(electionId, candidateId, _positionId) {
     const election = this.elections.find(e => e.id === electionId);
     if (!election) throw new Error('Election not found');
 

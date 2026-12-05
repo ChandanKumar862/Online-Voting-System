@@ -1,13 +1,13 @@
 import api from './api';
-import { mockStore } from './mockStore';
 
 export const partyService = {
   getAll: async () => {
     try {
       const response = await api.get('/api/parties');
       return response.data;
-    } catch {
-      return [...mockStore.parties];
+    } catch (error) {
+      const msg = error.response?.data?.message || error.message || 'Failed to fetch parties';
+      throw new Error(msg);
     }
   },
 
@@ -15,10 +15,9 @@ export const partyService = {
     try {
       const response = await api.get(`/api/parties/${id}`);
       return response.data;
-    } catch {
-      const found = mockStore.parties.find(p => p.id === id);
-      if (!found) throw new Error('Party not found');
-      return found;
+    } catch (error) {
+      const msg = error.response?.data?.message || error.message || 'Party not found';
+      throw new Error(msg);
     }
   },
 
@@ -26,19 +25,9 @@ export const partyService = {
     try {
       const response = await api.post('/api/parties', data);
       return response.data;
-    } catch {
-      const newParty = {
-        id: `pty-${Date.now()}`,
-        name: data.name,
-        shortName: data.shortName || data.name.slice(0, 3).toUpperCase(),
-        symbol: data.symbol || 'Lotus',
-        logo: data.logo || '🚩',
-        color: data.color || '#3b82f6',
-        foundedYear: data.foundedYear || 2024,
-        description: data.description || ''
-      };
-      mockStore.parties.push(newParty);
-      return newParty;
+    } catch (error) {
+      const msg = error.response?.data?.message || error.message || 'Failed to create party';
+      throw new Error(msg);
     }
   },
 
@@ -46,11 +35,9 @@ export const partyService = {
     try {
       const response = await api.put(`/api/parties/${id}`, data);
       return response.data;
-    } catch {
-      const idx = mockStore.parties.findIndex(p => p.id === id);
-      if (idx === -1) throw new Error('Party not found');
-      mockStore.parties[idx] = { ...mockStore.parties[idx], ...data };
-      return mockStore.parties[idx];
+    } catch (error) {
+      const msg = error.response?.data?.message || error.message || 'Failed to update party';
+      throw new Error(msg);
     }
   },
 
@@ -58,9 +45,9 @@ export const partyService = {
     try {
       const response = await api.delete(`/api/parties/${id}`);
       return response.data;
-    } catch {
-      mockStore.parties = mockStore.parties.filter(p => p.id !== id);
-      return { success: true };
+    } catch (error) {
+      const msg = error.response?.data?.message || error.message || 'Failed to delete party';
+      throw new Error(msg);
     }
   }
 };

@@ -1,13 +1,13 @@
 import api from './api';
-import { mockStore } from './mockStore';
 
 export const userService = {
   getAll: async () => {
     try {
       const response = await api.get('/api/users');
       return response.data;
-    } catch {
-      return [...mockStore.users];
+    } catch (error) {
+      const msg = error.response?.data?.message || error.message || 'Failed to fetch users';
+      throw new Error(msg);
     }
   },
 
@@ -15,10 +15,9 @@ export const userService = {
     try {
       const response = await api.get(`/api/users/${id}`);
       return response.data;
-    } catch {
-      const found = mockStore.users.find(u => u.id === id);
-      if (!found) throw new Error('User not found');
-      return found;
+    } catch (error) {
+      const msg = error.response?.data?.message || error.message || 'User not found';
+      throw new Error(msg);
     }
   },
 
@@ -26,14 +25,9 @@ export const userService = {
     try {
       const response = await api.put(`/api/users/${id}`, data);
       return response.data;
-    } catch {
-      const idx = mockStore.users.findIndex(u => u.id === id);
-      if (idx === -1) throw new Error('User not found');
-      mockStore.users[idx] = { ...mockStore.users[idx], ...data };
-      if (mockStore.currentUser?.id === id) {
-        mockStore.currentUser = mockStore.users[idx];
-      }
-      return mockStore.users[idx];
+    } catch (error) {
+      const msg = error.response?.data?.message || error.message || 'Failed to update user';
+      throw new Error(msg);
     }
   },
 
@@ -41,9 +35,9 @@ export const userService = {
     try {
       const response = await api.delete(`/api/users/${id}`);
       return response.data;
-    } catch {
-      mockStore.users = mockStore.users.filter(u => u.id !== id);
-      return { success: true };
+    } catch (error) {
+      const msg = error.response?.data?.message || error.message || 'Failed to delete user';
+      throw new Error(msg);
     }
   }
 };
