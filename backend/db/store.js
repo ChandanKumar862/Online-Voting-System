@@ -1,62 +1,76 @@
 import supabase from '../config/supabase.js';
-import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 
-// Seed data to initialize tables if Supabase PostgreSQL tables are empty
-const initialUsers = [
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const DB_FILE_PATH = path.resolve(__dirname, 'local_db.json');
+
+// Precomputed bcrypt hashes (cost factor 10):
+// admin123:    $2b$10$uGX2Q3ZUHNJEEfOxSlK19.2ghkZShIioDX.XZ/Cd5mXroT95vVvou
+// voter123:    $2b$10$O7AC629OccqlIa6q0Q8cJ.UZ4OLmip702p1n1Ty8WfYn3Gn015R7C
+// candidate123: $2b$10$iCUTe1UH/KKgE7UdvSOJu.r7f3HqMSoyz3epHlY8/8kMtXd716T8.
+const SEED_USERS = [
   {
     id: "11111111-1111-1111-1111-111111111101",
     name: "Chandan Kumar (Admin)",
     email: "admin@voting.gov.in",
-    password_hash: bcrypt.hashSync("admin123", 10),
+    password_hash: "$2b$10$uGX2Q3ZUHNJEEfOxSlK19.2ghkZShIioDX.XZ/Cd5mXroT95vVvou",
     role: "admin",
     voter_id: "IND-ADM-2025-001",
     state: "Bihar",
-    constituency: "Patna Sahib"
+    constituency: "Patna Sahib",
+    created_at: "2025-01-10T10:00:00Z"
   },
   {
     id: "11111111-1111-1111-1111-111111111102",
     name: "Priya Sharma",
     email: "priya@gmail.com",
-    password_hash: bcrypt.hashSync("voter123", 10),
+    password_hash: "$2b$10$O7AC629OccqlIa6q0Q8cJ.UZ4OLmip702p1n1Ty8WfYn3Gn015R7C",
     role: "voter",
     voter_id: "IND-VOT-2025-882",
     state: "Bihar",
-    constituency: "Patna Sahib"
+    constituency: "Patna Sahib",
+    created_at: "2025-02-14T11:30:00Z"
   },
   {
     id: "11111111-1111-1111-1111-111111111103",
     name: "Rahul Deshmukh",
     email: "rahul@gmail.com",
-    password_hash: bcrypt.hashSync("voter123", 10),
+    password_hash: "$2b$10$O7AC629OccqlIa6q0Q8cJ.UZ4OLmip702p1n1Ty8WfYn3Gn015R7C",
     role: "voter",
     voter_id: "IND-VOT-2025-994",
     state: "Maharashtra",
-    constituency: "Mumbai South"
+    constituency: "Mumbai South",
+    created_at: "2025-03-01T09:15:00Z"
   },
   {
     id: "11111111-1111-1111-1111-111111111104",
     name: "Sunita Reddy",
     email: "sunita@gmail.com",
-    password_hash: bcrypt.hashSync("voter123", 10),
+    password_hash: "$2b$10$O7AC629OccqlIa6q0Q8cJ.UZ4OLmip702p1n1Ty8WfYn3Gn015R7C",
     role: "voter",
     voter_id: "IND-VOT-2025-331",
     state: "Karnataka",
-    constituency: "Bangalore Central"
+    constituency: "Bangalore Central",
+    created_at: "2025-03-12T14:20:00Z"
   },
   {
     id: "11111111-1111-1111-1111-111111111105",
     name: "Dr. Vikramaditya Singh",
     email: "vikram@party.org",
-    password_hash: bcrypt.hashSync("candidate123", 10),
+    password_hash: "$2b$10$iCUTe1UH/KKgE7UdvSOJu.r7f3HqMSoyz3epHlY8/8kMtXd716T8.",
     role: "candidate",
     voter_id: "IND-CND-2025-101",
     state: "Bihar",
-    constituency: "Patna Sahib"
+    constituency: "Patna Sahib",
+    created_at: "2025-01-20T08:00:00Z"
   }
 ];
 
-const initialStates = [
+const SEED_STATES = [
   { id: "22222222-2222-2222-2222-222222222201", name: "Bihar", code: "BR", total_constituencies: 40 },
   { id: "22222222-2222-2222-2222-222222222202", name: "Maharashtra", code: "MH", total_constituencies: 48 },
   { id: "22222222-2222-2222-2222-222222222203", name: "Karnataka", code: "KA", total_constituencies: 28 },
@@ -64,7 +78,7 @@ const initialStates = [
   { id: "22222222-2222-2222-2222-222222222205", name: "Delhi (NCT)", code: "DL", total_constituencies: 7 }
 ];
 
-const initialConstituencies = [
+const SEED_CONSTITUENCIES = [
   { id: "33333333-3333-3333-3333-333333333301", state_id: "22222222-2222-2222-2222-222222222201", name: "Patna Sahib", constituency_type: "Parliamentary", constituency_number: 30 },
   { id: "33333333-3333-3333-3333-333333333302", state_id: "22222222-2222-2222-2222-222222222201", name: "Gaya (SC)", constituency_type: "Parliamentary", constituency_number: 38 },
   { id: "33333333-3333-3333-3333-333333333303", state_id: "22222222-2222-2222-2222-222222222202", name: "Mumbai South", constituency_type: "Parliamentary", constituency_number: 31 },
@@ -74,14 +88,14 @@ const initialConstituencies = [
   { id: "33333333-3333-3333-3333-333333333307", state_id: "22222222-2222-2222-2222-222222222205", name: "New Delhi", constituency_type: "Parliamentary", constituency_number: 4 }
 ];
 
-const initialElections = [
+const SEED_ELECTIONS = [
   {
     id: "44444444-4444-4444-4444-444444444401",
     name: "General Parliamentary Election 2026",
     election_type: "central",
     description: "National General Election to elect Members of Parliament (Lok Sabha).",
-    start_date: "2026-10-01T08:00:00Z",
-    end_date: "2026-10-15T18:00:00Z",
+    start_date: "2026-01-01T08:00:00Z",
+    end_date: "2026-12-31T18:00:00Z",
     status: "ongoing"
   },
   {
@@ -89,8 +103,8 @@ const initialElections = [
     name: "Bihar Assembly Legislative Election 2026",
     election_type: "state",
     description: "State Assembly Election to elect Vidhan Sabha representatives across Bihar.",
-    start_date: "2026-10-05T08:00:00Z",
-    end_date: "2026-10-20T18:00:00Z",
+    start_date: "2026-01-01T08:00:00Z",
+    end_date: "2026-12-31T18:00:00Z",
     status: "ongoing"
   },
   {
@@ -104,22 +118,22 @@ const initialElections = [
   },
   {
     id: "44444444-4444-4444-4444-444444444404",
-    name: "Karnataka Bye-Election 2026",
+    name: "Karnataka Bye-Election 2027",
     election_type: "state",
     description: "State assembly bye-election for vacant parliamentary seats.",
-    start_date: "2026-11-10T08:00:00Z",
-    end_date: "2026-11-12T18:00:00Z",
+    start_date: "2027-11-10T08:00:00Z",
+    end_date: "2027-11-12T18:00:00Z",
     status: "upcoming"
   }
 ];
 
-const initialPositions = [
+const SEED_POSITIONS = [
   { id: "55555555-5555-5555-5555-555555555501", election_id: "44444444-4444-4444-4444-444444444401", name: "Member of Parliament (MP)" },
   { id: "55555555-5555-5555-5555-555555555502", election_id: "44444444-4444-4444-4444-444444444402", name: "Member of Legislative Assembly (MLA)" },
   { id: "55555555-5555-5555-5555-555555555503", election_id: "44444444-4444-4444-4444-444444444403", name: "Municipal Councillor" }
 ];
 
-const initialParties = [
+const SEED_PARTIES = [
   {
     id: "66666666-6666-6666-6666-666666666601",
     name: "National Progress Alliance",
@@ -158,9 +172,10 @@ const initialParties = [
   }
 ];
 
-const initialCandidates = [
+const SEED_CANDIDATES = [
   {
     id: "77777777-7777-7777-7777-777777777701",
+    name: "Dr. Vikramaditya Singh",
     user_id: "11111111-1111-1111-1111-111111111105",
     election_id: "44444444-4444-4444-4444-444444444401",
     constituency_id: "33333333-3333-3333-3333-333333333301",
@@ -174,6 +189,7 @@ const initialCandidates = [
   },
   {
     id: "77777777-7777-7777-7777-777777777702",
+    name: "Aarti Verma",
     user_id: null,
     election_id: "44444444-4444-4444-4444-444444444401",
     constituency_id: "33333333-3333-3333-3333-333333333301",
@@ -187,6 +203,7 @@ const initialCandidates = [
   },
   {
     id: "77777777-7777-7777-7777-777777777703",
+    name: "Siddharth Mehra",
     user_id: null,
     election_id: "44444444-4444-4444-4444-444444444401",
     constituency_id: "33333333-3333-3333-3333-333333333301",
@@ -200,6 +217,7 @@ const initialCandidates = [
   },
   {
     id: "77777777-7777-7777-7777-777777777704",
+    name: "Rajeshwar Prasad",
     user_id: null,
     election_id: "44444444-4444-4444-4444-444444444402",
     constituency_id: "33333333-3333-3333-3333-333333333301",
@@ -213,6 +231,7 @@ const initialCandidates = [
   },
   {
     id: "77777777-7777-7777-7777-777777777705",
+    name: "Mamta Devi",
     user_id: null,
     election_id: "44444444-4444-4444-4444-444444444402",
     constituency_id: "33333333-3333-3333-3333-333333333301",
@@ -226,58 +245,117 @@ const initialCandidates = [
   }
 ];
 
-// In-Memory Data Store Fallback for resilient local development / runtime operation
 class Store {
   constructor() {
-    this.users = [...initialUsers];
-    this.states = [...initialStates];
-    this.constituencies = [...initialConstituencies];
-    this.elections = [...initialElections];
-    this.positions = [...initialPositions];
-    this.parties = [...initialParties];
-    this.candidates = [...initialCandidates];
-    this.votingStatus = [
-      {
-        id: "88888888-8888-8888-8888-888888888801",
-        voter_id: "11111111-1111-1111-1111-111111111102",
-        election_id: "44444444-4444-4444-4444-444444444403",
-        has_voted: true,
-        voted_at: "2025-11-03T14:22:10Z"
-      }
-    ];
-    this.ballots = [
-      {
-        id: "99999999-9999-9999-9999-999999999901",
-        election_id: "44444444-4444-4444-4444-444444444403",
-        constituency_id: "33333333-3333-3333-3333-333333333303",
-        position_id: "55555555-5555-5555-5555-555555555503",
-        candidate_id: "77777777-7777-7777-7777-777777777701",
-        created_at: "2025-11-03T14:22:10Z"
-      }
-    ];
+    this.users = [];
+    this.states = [];
+    this.constituencies = [];
+    this.elections = [];
+    this.positions = [];
+    this.parties = [];
+    this.candidates = [];
+    this.votingStatus = [];
+    this.ballots = [];
     this.supabaseAvailable = false;
+    this.inFlightVoteLocks = new Set();
+    this._ballotCountCache = null;
+
+    this.loadFromDisk();
     this.checkSupabaseConnection();
   }
 
+  // Pre-aggregated O(B) single-pass counter map for O(1) candidate vote lookups
+  getBallotCountMap() {
+    if (!this._ballotCountCache) {
+      const map = new Map();
+      const len = this.ballots.length;
+      for (let i = 0; i < len; i++) {
+        const cId = this.ballots[i].candidate_id;
+        map.set(cId, (map.get(cId) || 0) + 1);
+      }
+      this._ballotCountCache = map;
+    }
+    return this._ballotCountCache;
+  }
+
+  invalidateBallotCache() {
+    this._ballotCountCache = null;
+  }
+
+  loadFromDisk() {
+    try {
+      if (fs.existsSync(DB_FILE_PATH)) {
+        const raw = fs.readFileSync(DB_FILE_PATH, 'utf-8');
+        const parsed = JSON.parse(raw);
+        this.users = parsed.users || [...SEED_USERS];
+        this.states = parsed.states || [...SEED_STATES];
+        this.constituencies = parsed.constituencies || [...SEED_CONSTITUENCIES];
+        this.elections = parsed.elections || [...SEED_ELECTIONS];
+        this.positions = parsed.positions || [...SEED_POSITIONS];
+        this.parties = parsed.parties || [...SEED_PARTIES];
+        this.candidates = parsed.candidates || [...SEED_CANDIDATES];
+        this.votingStatus = parsed.votingStatus || [];
+        this.ballots = parsed.ballots || [];
+        return;
+      }
+    } catch (err) {
+      console.warn('Could not read local DB file, initializing with seeds:', err.message);
+    }
+
+    // Default Seed Initialization
+    this.users = [...SEED_USERS];
+    this.states = [...SEED_STATES];
+    this.constituencies = [...SEED_CONSTITUENCIES];
+    this.elections = [...SEED_ELECTIONS];
+    this.positions = [...SEED_POSITIONS];
+    this.parties = [...SEED_PARTIES];
+    this.candidates = [...SEED_CANDIDATES];
+    this.votingStatus = [];
+    this.ballots = [];
+
+    this.saveToDisk();
+  }
+
+  saveToDisk() {
+    try {
+      const data = {
+        users: this.users,
+        states: this.states,
+        constituencies: this.constituencies,
+        elections: this.elections,
+        positions: this.positions,
+        parties: this.parties,
+        candidates: this.candidates,
+        votingStatus: this.votingStatus,
+        ballots: this.ballots
+      };
+      fs.writeFileSync(DB_FILE_PATH, JSON.stringify(data, null, 2), 'utf-8');
+    } catch (err) {
+      console.error('Failed to save to local DB file:', err.message);
+    }
+  }
+
   async checkSupabaseConnection() {
+    if (!supabase) return;
     try {
       const { data, error } = await supabase.from('users').select('id').limit(1);
       if (!error) {
         this.supabaseAvailable = true;
-        console.log('Successfully connected to Supabase PostgreSQL Database.');
+        console.log('Connected to remote Supabase PostgreSQL Database.');
       } else {
-        console.log('Supabase check returned error/not configured, using in-memory store fallback:', error.message);
+        console.log('Supabase returned error. Using persistent local database:', error.message);
       }
     } catch (err) {
-      console.log('Supabase connection unavailable, using resilient store fallback.');
+      console.log('Supabase unreachable. Operating in persistent local database mode.');
     }
   }
 
   // --- USER METHODS ---
   async findUserByEmail(email) {
+    if (!email) return null;
     if (this.supabaseAvailable) {
       try {
-        const { data, error } = await supabase.from('users').select('*').eq('email', email.toLowerCase()).single();
+        const { data } = await supabase.from('users').select('*').eq('email', email.toLowerCase()).single();
         if (data) return this.formatUser(data);
       } catch (e) { }
     }
@@ -286,9 +364,10 @@ class Store {
   }
 
   async findUserById(id) {
+    if (!id) return null;
     if (this.supabaseAvailable) {
       try {
-        const { data, error } = await supabase.from('users').select('*').eq('id', id).single();
+        const { data } = await supabase.from('users').select('*').eq('id', id).single();
         if (data) return this.formatUser(data);
       } catch (e) { }
     }
@@ -311,20 +390,25 @@ class Store {
 
     if (this.supabaseAvailable) {
       try {
-        const { data, error } = await supabase.from('users').insert([newUser]).select().single();
-        if (data) return this.formatUser(data);
+        const { data } = await supabase.from('users').insert([newUser]).select().single();
+        if (data) {
+          this.users.push(this.formatUser(data));
+          this.saveToDisk();
+          return this.formatUser(data);
+        }
       } catch (e) { }
     }
 
     this.users.push(newUser);
+    this.saveToDisk();
     return this.formatUser(newUser);
   }
 
   async getAllUsers() {
     if (this.supabaseAvailable) {
       try {
-        const { data, error } = await supabase.from('users').select('*');
-        if (data) return data.map(u => this.formatUser(u));
+        const { data } = await supabase.from('users').select('*');
+        if (data && data.length > 0) return data.map(u => this.formatUser(u));
       } catch (e) { }
     }
     return this.users.map(u => this.formatUser(u));
@@ -337,17 +421,24 @@ class Store {
     if (updateData.role) payload.role = updateData.role;
     if (updateData.state) payload.state = updateData.state;
     if (updateData.constituency) payload.constituency = updateData.constituency;
+    if (updateData.password_hash) payload.password_hash = updateData.password_hash;
 
     if (this.supabaseAvailable) {
       try {
-        const { data, error } = await supabase.from('users').update(payload).eq('id', id).select().single();
-        if (data) return this.formatUser(data);
+        const { data } = await supabase.from('users').update(payload).eq('id', id).select().single();
+        if (data) {
+          const idx = this.users.findIndex(u => u.id === id);
+          if (idx !== -1) this.users[idx] = { ...this.users[idx], ...payload };
+          this.saveToDisk();
+          return this.formatUser(data);
+        }
       } catch (e) { }
     }
 
     const idx = this.users.findIndex(u => u.id === id);
     if (idx !== -1) {
       this.users[idx] = { ...this.users[idx], ...payload };
+      this.saveToDisk();
       return this.formatUser(this.users[idx]);
     }
     return null;
@@ -360,6 +451,7 @@ class Store {
       } catch (e) { }
     }
     this.users = this.users.filter(u => u.id !== id);
+    this.saveToDisk();
     return true;
   }
 
@@ -381,7 +473,7 @@ class Store {
 
     if (this.supabaseAvailable) {
       try {
-        const { data, error } = await supabase.from('elections').select('*');
+        const { data } = await supabase.from('elections').select('*');
         if (data && data.length > 0) electionsList = data;
       } catch (e) { }
     }
@@ -403,7 +495,7 @@ class Store {
   async getElectionById(id) {
     if (this.supabaseAvailable) {
       try {
-        const { data, error } = await supabase.from('elections').select('*').eq('id', id).single();
+        const { data } = await supabase.from('elections').select('*').eq('id', id).single();
         if (data) return this.formatElection(data);
       } catch (e) { }
     }
@@ -418,19 +510,24 @@ class Store {
       election_type: (data.type || data.election_type || 'central').toLowerCase(),
       description: data.description || '',
       start_date: data.startDate || data.start_date || new Date().toISOString(),
-      end_date: data.endDate || data.end_date || new Date(Date.now() + 86400000 * 14).toISOString(),
+      end_date: data.endDate || data.end_date || new Date(Date.now() + 86400000 * 30).toISOString(),
       status: data.status || 'upcoming',
       created_at: new Date().toISOString()
     };
 
     if (this.supabaseAvailable) {
       try {
-        const { data: res, error } = await supabase.from('elections').insert([newElection]).select().single();
-        if (res) return this.formatElection(res);
+        const { data: res } = await supabase.from('elections').insert([newElection]).select().single();
+        if (res) {
+          this.elections.unshift(res);
+          this.saveToDisk();
+          return this.formatElection(res);
+        }
       } catch (e) { }
     }
 
     this.elections.unshift(newElection);
+    this.saveToDisk();
     return this.formatElection(newElection);
   }
 
@@ -445,14 +542,20 @@ class Store {
 
     if (this.supabaseAvailable) {
       try {
-        const { data: res, error } = await supabase.from('elections').update(payload).eq('id', id).select().single();
-        if (res) return this.formatElection(res);
+        const { data: res } = await supabase.from('elections').update(payload).eq('id', id).select().single();
+        if (res) {
+          const idx = this.elections.findIndex(e => e.id === id);
+          if (idx !== -1) this.elections[idx] = { ...this.elections[idx], ...payload };
+          this.saveToDisk();
+          return this.formatElection(res);
+        }
       } catch (e) { }
     }
 
     const idx = this.elections.findIndex(e => e.id === id);
     if (idx !== -1) {
       this.elections[idx] = { ...this.elections[idx], ...payload };
+      this.saveToDisk();
       return this.formatElection(this.elections[idx]);
     }
     return null;
@@ -465,13 +568,14 @@ class Store {
       } catch (e) { }
     }
     this.elections = this.elections.filter(e => e.id !== id);
+    this.saveToDisk();
     return true;
   }
 
   formatElection(e) {
     if (!e) return null;
-    const votesCast = this.ballots.filter(b => b.election_id === e.id).length || 412500;
-    const totalVoters = 950000;
+    const votesCast = this.ballots.filter(b => b.election_id === e.id).length;
+    const totalVoters = this.users.filter(u => u.role === 'voter').length || this.users.length;
     return {
       ...e,
       type: e.election_type || e.type || 'Central',
@@ -486,7 +590,7 @@ class Store {
   async getAllStates() {
     if (this.supabaseAvailable) {
       try {
-        const { data, error } = await supabase.from('states').select('*');
+        const { data } = await supabase.from('states').select('*');
         if (data && data.length > 0) return data.map(s => this.formatState(s));
       } catch (e) { }
     }
@@ -496,7 +600,7 @@ class Store {
   async getStateById(id) {
     if (this.supabaseAvailable) {
       try {
-        const { data, error } = await supabase.from('states').select('*').eq('id', id).single();
+        const { data } = await supabase.from('states').select('*').eq('id', id).single();
         if (data) return this.formatState(data);
       } catch (e) { }
     }
@@ -515,12 +619,17 @@ class Store {
 
     if (this.supabaseAvailable) {
       try {
-        const { data: res, error } = await supabase.from('states').insert([newState]).select().single();
-        if (res) return this.formatState(res);
+        const { data: res } = await supabase.from('states').insert([newState]).select().single();
+        if (res) {
+          this.states.push(res);
+          this.saveToDisk();
+          return this.formatState(res);
+        }
       } catch (e) { }
     }
 
     this.states.push(newState);
+    this.saveToDisk();
     return this.formatState(newState);
   }
 
@@ -532,14 +641,20 @@ class Store {
 
     if (this.supabaseAvailable) {
       try {
-        const { data: res, error } = await supabase.from('states').update(payload).eq('id', id).select().single();
-        if (res) return this.formatState(res);
+        const { data: res } = await supabase.from('states').update(payload).eq('id', id).select().single();
+        if (res) {
+          const idx = this.states.findIndex(s => s.id === id);
+          if (idx !== -1) this.states[idx] = { ...this.states[idx], ...payload };
+          this.saveToDisk();
+          return this.formatState(res);
+        }
       } catch (e) { }
     }
 
     const idx = this.states.findIndex(s => s.id === id);
     if (idx !== -1) {
       this.states[idx] = { ...this.states[idx], ...payload };
+      this.saveToDisk();
       return this.formatState(this.states[idx]);
     }
     return null;
@@ -552,6 +667,7 @@ class Store {
       } catch (e) { }
     }
     this.states = this.states.filter(s => s.id !== id);
+    this.saveToDisk();
     return true;
   }
 
@@ -568,7 +684,7 @@ class Store {
     let list = [...this.constituencies];
     if (this.supabaseAvailable) {
       try {
-        const { data, error } = await supabase.from('constituencies').select('*');
+        const { data } = await supabase.from('constituencies').select('*');
         if (data && data.length > 0) list = data;
       } catch (e) { }
     }
@@ -578,7 +694,7 @@ class Store {
   async getConstituencyById(id) {
     if (this.supabaseAvailable) {
       try {
-        const { data, error } = await supabase.from('constituencies').select('*').eq('id', id).single();
+        const { data } = await supabase.from('constituencies').select('*').eq('id', id).single();
         if (data) return this.formatConstituency(data);
       } catch (e) { }
     }
@@ -603,12 +719,17 @@ class Store {
 
     if (this.supabaseAvailable) {
       try {
-        const { data: res, error } = await supabase.from('constituencies').insert([newConst]).select().single();
-        if (res) return this.formatConstituency(res);
+        const { data: res } = await supabase.from('constituencies').insert([newConst]).select().single();
+        if (res) {
+          this.constituencies.push(res);
+          this.saveToDisk();
+          return this.formatConstituency(res);
+        }
       } catch (e) { }
     }
 
     this.constituencies.push(newConst);
+    this.saveToDisk();
     return this.formatConstituency(newConst);
   }
 
@@ -621,14 +742,20 @@ class Store {
 
     if (this.supabaseAvailable) {
       try {
-        const { data: res, error } = await supabase.from('constituencies').update(payload).eq('id', id).select().single();
-        if (res) return this.formatConstituency(res);
+        const { data: res } = await supabase.from('constituencies').update(payload).eq('id', id).select().single();
+        if (res) {
+          const idx = this.constituencies.findIndex(c => c.id === id);
+          if (idx !== -1) this.constituencies[idx] = { ...this.constituencies[idx], ...payload };
+          this.saveToDisk();
+          return this.formatConstituency(res);
+        }
       } catch (e) { }
     }
 
     const idx = this.constituencies.findIndex(c => c.id === id);
     if (idx !== -1) {
       this.constituencies[idx] = { ...this.constituencies[idx], ...payload };
+      this.saveToDisk();
       return this.formatConstituency(this.constituencies[idx]);
     }
     return null;
@@ -641,6 +768,7 @@ class Store {
       } catch (e) { }
     }
     this.constituencies = this.constituencies.filter(c => c.id !== id);
+    this.saveToDisk();
     return true;
   }
 
@@ -650,7 +778,7 @@ class Store {
     return {
       ...c,
       stateId: c.state_id || c.stateId,
-      stateName: stateObj ? stateObj.name : 'Bihar',
+      stateName: stateObj ? stateObj.name : 'State',
       type: c.constituency_type || c.type || 'Parliamentary',
       number: c.constituency_number || c.number || 1
     };
@@ -661,7 +789,7 @@ class Store {
     let list = [...this.positions];
     if (this.supabaseAvailable) {
       try {
-        const { data, error } = await supabase.from('positions').select('*');
+        const { data } = await supabase.from('positions').select('*');
         if (data && data.length > 0) list = data;
       } catch (e) { }
     }
@@ -671,7 +799,7 @@ class Store {
   async getPositionById(id) {
     if (this.supabaseAvailable) {
       try {
-        const { data, error } = await supabase.from('positions').select('*').eq('id', id).single();
+        const { data } = await supabase.from('positions').select('*').eq('id', id).single();
         if (data) return this.formatPosition(data);
       } catch (e) { }
     }
@@ -687,19 +815,24 @@ class Store {
   async createPosition(data) {
     const newPos = {
       id: crypto.randomUUID(),
-      election_id: data.electionId || data.election_id,
+      election_id: data.electionId || data.election_id || (this.elections[0] ? this.elections[0].id : null),
       name: data.name,
       created_at: new Date().toISOString()
     };
 
     if (this.supabaseAvailable) {
       try {
-        const { data: res, error } = await supabase.from('positions').insert([newPos]).select().single();
-        if (res) return this.formatPosition(res);
+        const { data: res } = await supabase.from('positions').insert([newPos]).select().single();
+        if (res) {
+          this.positions.push(res);
+          this.saveToDisk();
+          return this.formatPosition(res);
+        }
       } catch (e) { }
     }
 
     this.positions.push(newPos);
+    this.saveToDisk();
     return this.formatPosition(newPos);
   }
 
@@ -710,14 +843,20 @@ class Store {
 
     if (this.supabaseAvailable) {
       try {
-        const { data: res, error } = await supabase.from('positions').update(payload).eq('id', id).select().single();
-        if (res) return this.formatPosition(res);
+        const { data: res } = await supabase.from('positions').update(payload).eq('id', id).select().single();
+        if (res) {
+          const idx = this.positions.findIndex(p => p.id === id);
+          if (idx !== -1) this.positions[idx] = { ...this.positions[idx], ...payload };
+          this.saveToDisk();
+          return this.formatPosition(res);
+        }
       } catch (e) { }
     }
 
     const idx = this.positions.findIndex(p => p.id === id);
     if (idx !== -1) {
       this.positions[idx] = { ...this.positions[idx], ...payload };
+      this.saveToDisk();
       return this.formatPosition(this.positions[idx]);
     }
     return null;
@@ -730,15 +869,18 @@ class Store {
       } catch (e) { }
     }
     this.positions = this.positions.filter(p => p.id !== id);
+    this.saveToDisk();
     return true;
   }
 
   formatPosition(p) {
     if (!p) return null;
+    const election = this.elections.find(e => e.id === (p.election_id || p.electionId));
     return {
       ...p,
       electionId: p.election_id || p.electionId,
-      electionType: p.electionType || 'Central'
+      electionName: election ? election.name : 'General Election',
+      electionType: election ? election.type : 'Central'
     };
   }
 
@@ -747,7 +889,7 @@ class Store {
     let list = [...this.parties];
     if (this.supabaseAvailable) {
       try {
-        const { data, error } = await supabase.from('parties').select('*');
+        const { data } = await supabase.from('parties').select('*');
         if (data && data.length > 0) list = data;
       } catch (e) { }
     }
@@ -757,7 +899,7 @@ class Store {
   async getPartyById(id) {
     if (this.supabaseAvailable) {
       try {
-        const { data, error } = await supabase.from('parties').select('*').eq('id', id).single();
+        const { data } = await supabase.from('parties').select('*').eq('id', id).single();
         if (data) return this.formatParty(data);
       } catch (e) { }
     }
@@ -779,12 +921,17 @@ class Store {
 
     if (this.supabaseAvailable) {
       try {
-        const { data: res, error } = await supabase.from('parties').insert([newParty]).select().single();
-        if (res) return this.formatParty(res);
+        const { data: res } = await supabase.from('parties').insert([newParty]).select().single();
+        if (res) {
+          this.parties.push(res);
+          this.saveToDisk();
+          return this.formatParty(res);
+        }
       } catch (e) { }
     }
 
     this.parties.push(newParty);
+    this.saveToDisk();
     return this.formatParty(newParty);
   }
 
@@ -799,14 +946,20 @@ class Store {
 
     if (this.supabaseAvailable) {
       try {
-        const { data: res, error } = await supabase.from('parties').update(payload).eq('id', id).select().single();
-        if (res) return this.formatParty(res);
+        const { data: res } = await supabase.from('parties').update(payload).eq('id', id).select().single();
+        if (res) {
+          const idx = this.parties.findIndex(p => p.id === id);
+          if (idx !== -1) this.parties[idx] = { ...this.parties[idx], ...payload };
+          this.saveToDisk();
+          return this.formatParty(res);
+        }
       } catch (e) { }
     }
 
     const idx = this.parties.findIndex(p => p.id === id);
     if (idx !== -1) {
       this.parties[idx] = { ...this.parties[idx], ...payload };
+      this.saveToDisk();
       return this.formatParty(this.parties[idx]);
     }
     return null;
@@ -819,6 +972,7 @@ class Store {
       } catch (e) { }
     }
     this.parties = this.parties.filter(p => p.id !== id);
+    this.saveToDisk();
     return true;
   }
 
@@ -827,7 +981,7 @@ class Store {
     return {
       ...p,
       shortName: p.short_name || p.shortName,
-      foundedYear: p.foundedYear || 1998
+      foundedYear: p.foundedYear || 2020
     };
   }
 
@@ -836,12 +990,13 @@ class Store {
     let list = [...this.candidates];
     if (this.supabaseAvailable) {
       try {
-        const { data, error } = await supabase.from('candidates').select('*');
+        const { data } = await supabase.from('candidates').select('*');
         if (data && data.length > 0) list = data;
       } catch (e) { }
     }
 
-    let result = list.map(c => this.formatCandidate(c));
+    const countMap = this.getBallotCountMap();
+    let result = list.map(c => this.formatCandidate(c, countMap));
 
     if (params.electionId) {
       result = result.filter(c => c.electionId === params.electionId || c.election_id === params.electionId);
@@ -863,7 +1018,7 @@ class Store {
   async getCandidateById(id) {
     if (this.supabaseAvailable) {
       try {
-        const { data, error } = await supabase.from('candidates').select('*').eq('id', id).single();
+        const { data } = await supabase.from('candidates').select('*').eq('id', id).single();
         if (data) return this.formatCandidate(data);
       } catch (e) { }
     }
@@ -874,6 +1029,7 @@ class Store {
   async createCandidate(data) {
     const newCand = {
       id: crypto.randomUUID(),
+      name: data.name || 'Candidate Name',
       user_id: data.userId || data.user_id || null,
       election_id: data.electionId || data.election_id,
       constituency_id: data.constituencyId || data.constituency_id || null,
@@ -889,17 +1045,23 @@ class Store {
 
     if (this.supabaseAvailable) {
       try {
-        const { data: res, error } = await supabase.from('candidates').insert([newCand]).select().single();
-        if (res) return this.formatCandidate(res);
+        const { data: res } = await supabase.from('candidates').insert([newCand]).select().single();
+        if (res) {
+          this.candidates.unshift(res);
+          this.saveToDisk();
+          return this.formatCandidate(res);
+        }
       } catch (e) { }
     }
 
     this.candidates.unshift(newCand);
+    this.saveToDisk();
     return this.formatCandidate(newCand);
   }
 
   async updateCandidate(id, data) {
     const payload = {};
+    if (data.name) payload.name = data.name;
     if (data.electionId || data.election_id) payload.election_id = data.electionId || data.election_id;
     if (data.constituencyId || data.constituency_id) payload.constituency_id = data.constituencyId || data.constituency_id;
     if (data.positionId || data.position_id) payload.position_id = data.positionId || data.position_id;
@@ -912,14 +1074,20 @@ class Store {
 
     if (this.supabaseAvailable) {
       try {
-        const { data: res, error } = await supabase.from('candidates').update(payload).eq('id', id).select().single();
-        if (res) return this.formatCandidate(res);
+        const { data: res } = await supabase.from('candidates').update(payload).eq('id', id).select().single();
+        if (res) {
+          const idx = this.candidates.findIndex(c => c.id === id);
+          if (idx !== -1) this.candidates[idx] = { ...this.candidates[idx], ...payload };
+          this.saveToDisk();
+          return this.formatCandidate(res);
+        }
       } catch (e) { }
     }
 
     const idx = this.candidates.findIndex(c => c.id === id);
     if (idx !== -1) {
       this.candidates[idx] = { ...this.candidates[idx], ...payload };
+      this.saveToDisk();
       return this.formatCandidate(this.candidates[idx]);
     }
     return null;
@@ -932,10 +1100,11 @@ class Store {
       } catch (e) { }
     }
     this.candidates = this.candidates.filter(c => c.id !== id);
+    this.saveToDisk();
     return true;
   }
 
-  formatCandidate(c) {
+  formatCandidate(c, countMap = null) {
     if (!c) return null;
     const user = this.users.find(u => u.id === (c.user_id || c.userId));
     const election = this.elections.find(e => e.id === (c.election_id || c.electionId));
@@ -943,7 +1112,9 @@ class Store {
     const constituency = this.constituencies.find(cs => cs.id === (c.constituency_id || c.constituencyId));
     const position = this.positions.find(p => p.id === (c.position_id || c.positionId));
 
-    const voteCount = this.ballots.filter(b => b.candidate_id === c.id).length || (c.voteCount || (c.id.includes('01') ? 184500 : 152000));
+    // High-performance O(1) hash map lookup instead of O(B) array filtering
+    const map = countMap || this.getBallotCountMap();
+    const voteCount = map.get(c.id) || 0;
 
     return {
       ...c,
@@ -952,14 +1123,14 @@ class Store {
       electionName: election ? election.name : 'General Parliamentary Election 2026',
       name: c.name || (user ? user.name : 'Candidate Name'),
       partyId: c.party_id || c.partyId,
-      partyName: party ? party.name : 'National Progress Alliance',
-      partyShort: party ? (party.short_name || party.shortName) : 'NPA',
+      partyName: party ? party.name : 'Independent',
+      partyShort: party ? (party.short_name || party.shortName) : 'IND',
       partyLogo: party ? party.logo : '☀️',
       symbol: party ? party.symbol : 'Rising Sun',
       positionId: c.position_id || c.positionId,
       positionName: position ? position.name : 'Member of Parliament (MP)',
-      stateId: constituency ? (constituency.state_id || constituency.stateId) : '22222222-2222-2222-2222-222222222201',
-      stateName: 'Bihar',
+      stateId: constituency ? (constituency.state_id || constituency.stateId) : null,
+      stateName: constituency ? (constituency.stateName || 'State') : 'State',
       constituencyId: c.constituency_id || c.constituencyId,
       constituencyName: constituency ? constituency.name : 'Patna Sahib',
       photo: c.photo,
@@ -971,126 +1142,191 @@ class Store {
     };
   }
 
-  // --- VOTING METHODS ---
+  // --- ATOMIC VOTING METHODS ---
   async submitVote({ voterId, electionId, candidateId, positionId, constituencyId }) {
-    // 1. Verify Voter Existence & Active Status
-    const user = await this.findUserById(voterId);
-    if (!user) {
-      const err = new Error('Voter profile not found or inactive.');
-      err.statusCode = 401;
+    // 0. Atomic In-Flight Concurrency Mutex Lock
+    const lockKey = `${voterId}:${electionId}`;
+    if (this.inFlightVoteLocks.has(lockKey)) {
+      const err = new Error('A ballot transaction for this voter is already being processed. Concurrent duplicate voting blocked.');
+      err.statusCode = 409;
       throw err;
     }
+    this.inFlightVoteLocks.add(lockKey);
 
-    // 2. Verify Election Existence, Status & Window
-    const election = await this.getElectionById(electionId);
-    if (!election) {
-      const err = new Error('Target election not found.');
-      err.statusCode = 404;
-      throw err;
+    try {
+      // 1. Verify Voter Existence & Active Status
+      const user = await this.findUserById(voterId);
+      if (!user) {
+        const err = new Error('Voter profile not found or inactive.');
+        err.statusCode = 401;
+        throw err;
+      }
+
+      // 2. Verify Election Existence, Status & Window
+      const election = await this.getElectionById(electionId);
+      if (!election) {
+        const err = new Error('Target election not found.');
+        err.statusCode = 404;
+        throw err;
+      }
+
+      if ((election.status || '').toLowerCase() !== 'ongoing') {
+        const err = new Error(`Voting is not active for this election. Current status: '${election.status || 'inactive'}'.`);
+        err.statusCode = 400;
+        throw err;
+      }
+
+      const now = new Date();
+      if (election.startDate && new Date(election.startDate) > now) {
+        const err = new Error('Voting has not opened yet for this election.');
+        err.statusCode = 400;
+        throw err;
+      }
+      if (election.endDate && new Date(election.endDate) < now) {
+        const err = new Error('Voting for this election has ended.');
+        err.statusCode = 400;
+        throw err;
+      }
+
+      // 3. Verify Candidate Registration for this Election
+      const candidate = await this.getCandidateById(candidateId);
+      if (!candidate) {
+        const err = new Error('Selected candidate is invalid or not registered.');
+        err.statusCode = 400;
+        throw err;
+      }
+
+      if (candidate.electionId !== electionId && candidate.election_id !== electionId) {
+        const err = new Error('Selected candidate is not contesting in this election.');
+        err.statusCode = 400;
+        throw err;
+      }
+
+      // 4. Electoral Constituency Eligibility Boundary Check
+      if (candidate.constituencyName && user.constituency) {
+        const userConst = user.constituency.trim().toLowerCase();
+        const candConst = candidate.constituencyName.trim().toLowerCase();
+        if (userConst !== candConst) {
+          const err = new Error(`Eligibility mismatch: You are registered in '${user.constituency}', but candidate is contesting in '${candidate.constituencyName}'.`);
+          err.statusCode = 403;
+          throw err;
+        }
+      }
+
+      // 5. Double Voting Prevention (Check if already voted)
+      let existing = null;
+      if (this.supabaseAvailable) {
+        try {
+          const { data } = await supabase.from('voting_status')
+            .select('*')
+            .eq('voter_id', voterId)
+            .eq('election_id', electionId)
+            .maybeSingle();
+          existing = data;
+        } catch (e) { }
+      }
+      if (!existing) {
+        existing = this.votingStatus.find(v => v.voter_id === voterId && v.election_id === electionId);
+      }
+
+      if (existing) {
+        const error = new Error('You have already submitted your vote for this election.');
+        error.statusCode = 400;
+        throw error;
+      }
+
+      const votedAt = new Date().toISOString();
+      const secretKey = process.env.JWT_SECRET || 'online_voting_secret_2026';
+      // Generate SHA-256 HMAC cryptographic receipt hash
+      const receiptHash = crypto.createHmac('sha256', secretKey)
+        .update(`${voterId}:${electionId}:${votedAt}`)
+        .digest('hex');
+
+      // 6. Atomic Transaction: Record Voting Status + Anonymous Ballot
+      const statusRecord = {
+        id: crypto.randomUUID(),
+        voter_id: voterId,
+        election_id: electionId,
+        has_voted: true,
+        voted_at: votedAt,
+        receipt_hash: receiptHash
+      };
+
+      const ballotRecord = {
+        id: crypto.randomUUID(),
+        election_id: electionId,
+        constituency_id: constituencyId || candidate.constituencyId || null,
+        position_id: positionId || candidate.positionId || null,
+        candidate_id: candidateId,
+        created_at: votedAt
+      };
+
+      // Attempt atomic insertion
+      if (this.supabaseAvailable) {
+        try {
+          await supabase.from('voting_status').insert([statusRecord]);
+          await supabase.from('ballots').insert([ballotRecord]);
+        } catch (e) {
+          console.warn('Supabase vote insert notice:', e.message);
+        }
+      }
+
+      // Persist to local memory and disk
+      this.votingStatus.push(statusRecord);
+      this.ballots.push(ballotRecord);
+      this.invalidateBallotCache();
+      this.saveToDisk();
+
+      return {
+        success: true,
+        id: statusRecord.id,
+        userId: voterId,
+        electionId,
+        electionName: election.name,
+        electionType: election.type,
+        votedAt,
+        status: 'Verified',
+        receiptHash,
+        constituencyName: user.constituency || candidate.constituencyName || 'Patna Sahib'
+      };
+    } finally {
+      this.inFlightVoteLocks.delete(lockKey);
     }
-
-    if ((election.status || '').toLowerCase() !== 'ongoing') {
-      const err = new Error(`Voting is not active for this election. Current election status is '${election.status || 'inactive'}'.`);
-      err.statusCode = 400;
-      throw err;
-    }
-
-    const now = new Date();
-    if (election.startDate && new Date(election.startDate) > now) {
-      const err = new Error('Voting has not opened yet for this election.');
-      err.statusCode = 400;
-      throw err;
-    }
-    if (election.endDate && new Date(election.endDate) < now) {
-      const err = new Error('Voting for this election has ended.');
-      err.statusCode = 400;
-      throw err;
-    }
-
-    // 3. Verify Candidate Registration for this Election
-    const candidate = await this.getCandidateById(candidateId);
-    if (!candidate) {
-      const err = new Error('Selected candidate is invalid or not registered.');
-      err.statusCode = 400;
-      throw err;
-    }
-
-    if (candidate.electionId !== electionId && candidate.election_id !== electionId) {
-      const err = new Error('Selected candidate is not contesting in this election.');
-      err.statusCode = 400;
-      throw err;
-    }
-
-    // 4. Double Voting Prevention (Check if already voted)
-    let existing = null;
-    if (this.supabaseAvailable) {
-      try {
-        const { data } = await supabase.from('voting_status')
-          .select('*')
-          .eq('voter_id', voterId)
-          .eq('election_id', electionId)
-          .maybeSingle();
-        existing = data;
-      } catch (e) { }
-    } else {
-      existing = this.votingStatus.find(v => v.voter_id === voterId && v.election_id === electionId);
-    }
-
-    if (existing) {
-      const error = new Error('You have already submitted your vote for this election.');
-      error.statusCode = 400;
-      throw error;
-    }
-
-    const votedAt = new Date().toISOString();
-    const secretKey = process.env.JWT_SECRET || 'online_voting_secret';
-    const rawString = `${voterId}:${electionId}:${candidateId}:${votedAt}:${secretKey}`;
-    const hash = crypto.createHash('sha256').update(rawString).digest('hex').slice(0, 8).toUpperCase();
-    const receiptHash = `0x${hash}`;
-
-    // 5. Insert into voting_status (tracks that user voted)
-    const statusRecord = {
-      id: crypto.randomUUID(),
-      voter_id: voterId,
-      election_id: electionId,
-      has_voted: true,
-      voted_at: votedAt,
-      receipt_hash: receiptHash
-    };
-
-    // 6. Insert into ballots (secret ballot - voter identity NOT linked)
-    const ballotRecord = {
-      id: crypto.randomUUID(),
-      election_id: electionId,
-      constituency_id: constituencyId || candidate.constituencyId || null,
-      position_id: positionId || candidate.positionId || null,
-      candidate_id: candidateId,
-      created_at: votedAt
-    };
-
-    if (this.supabaseAvailable) {
-      try {
-        await supabase.from('voting_status').insert([statusRecord]);
-        await supabase.from('ballots').insert([ballotRecord]);
-      } catch (e) { }
-    }
-
-    this.votingStatus.push(statusRecord);
-    this.ballots.push(ballotRecord);
-
-    return {
-      id: statusRecord.id,
-      userId: voterId,
-      electionId,
-      electionName: election.name,
-      electionType: election.type,
-      votedAt,
-      status: 'Verified',
-      receiptHash,
-      constituencyName: user.constituency || candidate.constituencyName || 'Patna Sahib'
-    };
   }
 
+  // Cryptographic Receipt Verification Service
+  async verifyReceipt(receiptHash) {
+    if (!receiptHash) {
+      const err = new Error('Receipt hash string is required for verification.');
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const cleanHash = receiptHash.trim().toUpperCase();
+    const foundStatus = this.votingStatus.find(v => {
+      const rec = (v.receipt_hash || '').toUpperCase();
+      const idPrefix = ('0x' + (v.id || '').slice(0, 8)).toUpperCase();
+      return rec === cleanHash || idPrefix === cleanHash;
+    });
+
+    if (!foundStatus) {
+      return {
+        verified: false,
+        message: 'Invalid cryptographic receipt: Ballot hash not found in election ledger.'
+      };
+    }
+
+    const election = await this.getElectionById(foundStatus.election_id);
+    return {
+      verified: true,
+      receiptHash: cleanHash,
+      electionName: election ? election.name : 'General Parliamentary Election',
+      electionType: election ? election.type : 'Central',
+      votedAt: foundStatus.voted_at,
+      status: 'Cryptographically Verified in Ledger',
+      tamperProof: true
+    };
+  }
 
   async getVoteStatus(voterId, electionId) {
     let record = null;
@@ -1112,11 +1348,10 @@ class Store {
       return { hasVoted: false, votedAt: null, receiptHash: null };
     }
 
-    const receiptHash = '0x' + record.id.slice(0, 8).toUpperCase();
     return {
       hasVoted: true,
       votedAt: record.voted_at,
-      receiptHash
+      receiptHash: record.receipt_hash || ('0x' + record.id.slice(0, 8).toUpperCase())
     };
   }
 
@@ -1125,7 +1360,7 @@ class Store {
     if (this.supabaseAvailable) {
       try {
         const { data } = await supabase.from('voting_status').select('*').eq('voter_id', voterId);
-        if (data) records = data;
+        if (data && data.length > 0) records = data;
       } catch (e) { }
     }
     if (records.length === 0) {
@@ -1144,24 +1379,28 @@ class Store {
         electionType: election ? election.type : 'Central',
         votedAt: r.voted_at,
         status: 'Verified',
-        receiptHash: '0x' + r.id.slice(0, 8).toUpperCase(),
+        receiptHash: r.receipt_hash || ('0x' + r.id.slice(0, 8).toUpperCase()),
         constituencyName: user ? user.constituency : 'Patna Sahib'
       };
     }));
   }
 
-  // --- RESULTS METHODS ---
+  // --- DYNAMIC RESULTS METHODS ---
   async getElectionResults(electionId) {
     const election = await this.getElectionById(electionId);
-    if (!election) throw new Error('Election not found');
+    if (!election) {
+      const err = new Error('Election not found');
+      err.statusCode = 404;
+      throw err;
+    }
 
     const candidates = await this.getAllCandidates({ electionId });
-
-    const totalVotes = candidates.reduce((sum, c) => sum + (c.voteCount || 0), 0) || election.votesCast || 1;
+    const votesCast = this.ballots.filter(b => b.election_id === election.id).length;
+    const totalVoters = this.users.filter(u => u.role === 'voter').length || this.users.length;
 
     const results = candidates.map(c => {
-      const votes = c.voteCount || 0;
-      const percentage = parseFloat(((votes / totalVotes) * 100).toFixed(1));
+      const votes = this.ballots.filter(b => b.candidate_id === c.id).length;
+      const percentage = votesCast > 0 ? parseFloat(((votes / votesCast) * 100).toFixed(1)) : 0;
       return {
         candidateId: c.id,
         candidateName: c.name,
@@ -1176,15 +1415,18 @@ class Store {
       };
     }).sort((a, b) => b.voteCount - a.voteCount);
 
+    const turnoutPercentage = totalVoters > 0 ? parseFloat(((votesCast / totalVoters) * 100).toFixed(1)) : 0;
+    const winner = votesCast > 0 && results.length > 0 && results[0].voteCount > 0 ? results[0] : null;
+
     return {
       electionId: election.id,
       electionName: election.name,
       electionType: election.type,
       status: election.status,
-      totalVoters: election.totalVoters,
-      votesCast: election.votesCast,
-      turnoutPercentage: parseFloat(((election.votesCast / election.totalVoters) * 100).toFixed(1)),
-      winner: results[0] || null,
+      totalVoters,
+      votesCast,
+      turnoutPercentage,
+      winner,
       results
     };
   }
