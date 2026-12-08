@@ -74,3 +74,19 @@ export const getVoteHistory = async (req, res, next) => {
     next(error);
   }
 };
+
+export const verifyVoteReceipt = async (req, res, next) => {
+  try {
+    const { receiptHash } = req.params;
+    const result = await store.verifyReceipt(receiptHash);
+    res.status(200).json(result);
+  } catch (error) {
+    if (error.statusCode === 400 || error.statusCode === 404) {
+      return res.status(error.statusCode).json({
+        success: false,
+        message: error.message
+      });
+    }
+    next(error);
+  }
+};

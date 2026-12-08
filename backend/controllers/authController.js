@@ -31,7 +31,9 @@ export const register = async (req, res, next) => {
 
     const password_hash = await bcrypt.hash(password, 10);
 
-    const userRole = role || 'voter';
+    // CRITICAL SECURITY FIX: Public registration is strictly restricted to 'voter'.
+    // Admin and candidate accounts must be provisioned or promoted by an authorized administrator.
+    const userRole = 'voter';
 
     const newUser = await store.createUser({
       name: userName,
@@ -39,8 +41,8 @@ export const register = async (req, res, next) => {
       password_hash,
       role: userRole,
       voterId,
-      state,
-      constituency
+      state: state || 'Bihar',
+      constituency: constituency || 'Patna Sahib'
     });
 
     const token = generateToken({
